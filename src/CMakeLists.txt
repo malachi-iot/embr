@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.13)
 
-project(embr VERSION 0.4.9 LANGUAGES CXX
+project(embr VERSION 0.4.10 LANGUAGES CXX
     DESCRIPTION "Embedded utility library"
     HOMEPAGE_URL "https://github.com/malachi-iot/embr"
     )
@@ -11,9 +11,11 @@ include(../tools/cmake/options.cmake)
 set(INTERFACE_NAME ${PROJECT_NAME}-interface)
 
 #CPMAddPackage("gh:malachi-iot/estdlib@0.8.12")
+# Slightly ahead of v0.8.13-alpha1, to get estd_add_project_semver
 CPMAddPackage("gh:malachi-iot/estdlib#616ee52bb300c817d440ee2ed8e1c8c5758b0c93")
 
-estd_add_project_semver()
+# Manually specify prelease string, or empty for real release
+estd_add_project_semver("alpha1")
 
 # Grab SOURCE_FILES
 include(sources.cmake)
@@ -26,11 +28,6 @@ add_library(${PROJECT_NAME}-shared SHARED)
 add_library(malachi-iot::embr ALIAS ${INTERFACE_NAME})
 add_library(embr::embr ALIAS ${PROJECT_NAME}-static)
 add_library(embr::interface ALIAS ${INTERFACE_NAME})
-
-# DEBT: Was done for macOS, but it doesn't pick it up.  Once that is resolved,
-# bring these in
-#target_compile_features(estd INTERFACE cxx_std_11)
-#target_compile_features(embr INTERFACE cxx_std_11)
 
 target_sources(${INTERFACE_NAME} INTERFACE ${SOURCE_FILES} ${INCLUDE_FILES})
 
