@@ -3,7 +3,7 @@ name: ESP Component Registry
 on:
   push:
     tags: [ "v*" ]
-    branches: [ "alpha", "feat/**" ]
+    #branches: [ "alpha", "feat/**" ]
   workflow_dispatch:
 
 permissions:
@@ -23,4 +23,4 @@ jobs:
         components: "embr:."
         namespace: "embr-iot"
         api_token: ${{ secrets.IDF_COMPONENT_API_TOKEN }}
-        dry_run: ${{ startsWith(github.ref, 'refs/tags/') && '' || 'true' }}
+        dry_run: ${{ !startsWith(github.ref, 'refs/tags/') }}

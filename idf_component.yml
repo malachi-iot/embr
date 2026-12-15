@@ -12,6 +12,7 @@ files:
     - "test/**/*"
     - "doc/**/*"
     - "tools/ci/**/*"
+    - "**/obsolete/**"
     - "**/.*"
     - "**/.*/**/*"
     - "CHANGELOG.md"
