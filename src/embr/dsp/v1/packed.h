@@ -74,8 +74,10 @@ class packed_word_base<
         (o == PACKED_WORD_SWAP) &&
         (ch0_bits + ch1_bits) == 16>>
 {
+public:
     using value_type = uint16_t;
 
+private:
     uint16_t v_;
 
     static constexpr unsigned total_bits = ch0_bits + ch1_bits;
@@ -84,6 +86,9 @@ class packed_word_base<
     static constexpr unsigned ch1_mask = (1 << ch1_bits) - 1;
 
 public:
+    // Raw stored (byte-swapped) word
+    constexpr value_type value() const { return v_; }
+
     template <unsigned Index>
     constexpr value_type channel() const
     {
@@ -175,6 +180,7 @@ class packed_word_base<
     static constexpr unsigned ch1_bits_b = ch1_bits - ch1_bits_a;
     static constexpr unsigned ch1_mask_a = (1 << ch1_bits_a) - 1;
     static constexpr unsigned ch1_mask_b = (1 << ch1_bits_b) - 1;
+    static constexpr unsigned ch1_mask = (1 << ch1_bits) - 1;
     static constexpr unsigned ch2_mask = (1 << ch2_bits) - 1;
 
     static constexpr unsigned native_ch0_pos = total_bits - ch0_bits;
@@ -184,17 +190,10 @@ public:
     using value_type = type_from_bits_t<total_bits, false>;
 
 protected:
-    // These represent swapped positions (so normally upper_pos would be 1 for LE, and is 0 since we're swapped)
-    static constexpr int upper_pos = estd::endian::native == estd::endian::little ? 0 : 1;
-    static constexpr int lower_pos = estd::endian::native == estd::endian::little ? 1 : 0;
+    // Stored byte-swapped.  As indicated in above specialization rules, only 16-bit packed words come through here
+    value_type value_;
 
-    // DEBT: type punning not always available this way
-    union
-    {
-        // As indicated in above specialization rules, only 16-bit packed words come through here
-        uint8_t value_[2];
-        value_type native_;
-    };
+    constexpr value_type unswapped() const { return estd::byteswap(value_); }
 
 public:
     packed_word_base() = default;
@@ -202,7 +201,7 @@ public:
     // DEBT: No upper masking
     // DEBT: byteswap here not optimal
     constexpr packed_word_base(unsigned ch0, unsigned ch1, unsigned ch2) :
-        native_{estd::byteswap(static_cast<value_type>(ch0 << native_ch0_pos | ch1 << native_ch1_pos | ch2))}
+        value_{estd::byteswap(static_cast<value_type>(ch0 << native_ch0_pos | ch1 << native_ch1_pos | ch2))}
 
         // NOTE: Not quite correct and also depends on architecture endianness
         //value_{ch0 << ch0_pos | ch1 >> ch1_pos, ((ch1 & ch1_mask_b) << ch1_pos) | ch2}
@@ -215,20 +214,30 @@ public:
 
         if constexpr(Index == 0)
         {
-            return value_[upper_pos] >> ch0_pos;
+            // Channel 0 lives entirely in the logical high byte, which is the low byte of value_
+            return static_cast<uint8_t>(value_) >> ch0_pos;
         }
         else if constexpr(Index == 1)
         {
-            const value_type upper = (value_[upper_pos] & ch1_mask_a) << 8;
-            const uint8_t& lower = value_[lower_pos];
-
-            return (upper | lower) >> ch1_pos;
+            return (unswapped() >> native_ch1_pos) & ch1_mask;
         }
         else
         {
-            return value_[lower_pos] & ch2_mask;
+            if constexpr(ch2_bits <= 8)
+            {
+                // Channel 2 lives entirely in the logical low byte, which is the high byte of value_
+                return (value_ >> 8) & ch2_mask;
+            }
+            else
+            {
+                // DEBT: Constraints don't guarantee ch2_bits <= 8 (e.g. 4,2,10), so fall back to unswapping
+                return unswapped() & ch2_mask;
+            }
         }
     }
+
+    // Raw stored (byte-swapped) word
+    constexpr value_type value() const { return value_; }
 };
 
 template <packed_word_options o, class IntSeq>

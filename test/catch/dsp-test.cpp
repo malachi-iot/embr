@@ -87,6 +87,21 @@ TEST_CASE("dsp")
         REQUIRE(pw4.channel<0>() == 10);
         REQUIRE(pw4.channel<1>() == 15);
         REQUIRE(pw4.channel<2>() == 11);
+        REQUIRE(pw4.value() == estd::byteswap(uint16_t(10 << 11 | 15 << 5 | 11)));
+
+        using pw565 = packed_word<PACKED_WORD_SWAP, 5, 6, 5>;
+        constexpr pw565 c1(31, 63, 31), c2(1, 2, 3), c3(1, 2, 3);
+
+        static_assert(c1.value() == 0xFFFF, "");
+        static_assert(c2.value() == estd::byteswap(uint16_t(1 << 11 | 2 << 5 | 3)), "");
+        static_assert(c2.channel<0>() == 1, "");
+        static_assert(c2.channel<1>() == 2, "");
+        static_assert(c2.channel<2>() == 3, "");
+        static_assert(c2 == c3, "");
+        static_assert(!(c1 == c2), "");
+
+        REQUIRE(pw3 == c2);
+        REQUIRE(!(pw4 == c2));
     }
     SECTION("fixed point")
     {
