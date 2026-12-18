@@ -191,9 +191,9 @@ public:
 
 protected:
     // Stored byte-swapped.  As indicated in above specialization rules, only 16-bit packed words come through here
-    value_type native_;
+    value_type value_;
 
-    constexpr value_type unswapped() const { return estd::byteswap(native_); }
+    constexpr value_type unswapped() const { return estd::byteswap(value_); }
 
 public:
     packed_word_base() = default;
@@ -201,7 +201,7 @@ public:
     // DEBT: No upper masking
     // DEBT: byteswap here not optimal
     constexpr packed_word_base(unsigned ch0, unsigned ch1, unsigned ch2) :
-        native_{estd::byteswap(static_cast<value_type>(ch0 << native_ch0_pos | ch1 << native_ch1_pos | ch2))}
+        value_{estd::byteswap(static_cast<value_type>(ch0 << native_ch0_pos | ch1 << native_ch1_pos | ch2))}
 
         // NOTE: Not quite correct and also depends on architecture endianness
         //value_{ch0 << ch0_pos | ch1 >> ch1_pos, ((ch1 & ch1_mask_b) << ch1_pos) | ch2}
@@ -214,7 +214,8 @@ public:
 
         if constexpr(Index == 0)
         {
-            return unswapped() >> native_ch0_pos;
+            // Channel 0 lives entirely in the logical high byte, which is the low byte of value_
+            return static_cast<uint8_t>(value_) >> ch0_pos;
         }
         else if constexpr(Index == 1)
         {
@@ -222,12 +223,21 @@ public:
         }
         else
         {
-            return unswapped() & ch2_mask;
+            if constexpr(ch2_bits <= 8)
+            {
+                // Channel 2 lives entirely in the logical low byte, which is the high byte of value_
+                return (value_ >> 8) & ch2_mask;
+            }
+            else
+            {
+                // DEBT: Constraints don't guarantee ch2_bits <= 8 (e.g. 4,2,10), so fall back to unswapping
+                return unswapped() & ch2_mask;
+            }
         }
     }
 
     // Raw stored (byte-swapped) word
-    constexpr value_type value() const { return native_; }
+    constexpr value_type value() const { return value_; }
 };
 
 template <packed_word_options o, class IntSeq>
