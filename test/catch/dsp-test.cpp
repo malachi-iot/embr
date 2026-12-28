@@ -42,6 +42,11 @@ TEST_CASE("dsp")
 
         compare(t2, 0.2f);
 
+        // Instantiate the full table implementation as part of the unit test build.
+        // Its signedness warning must remain an error for GCC and Clang.
+        dsp::v1::init_sin_table<dsp::v1::PRECALC_FULL>(t2);
+        compare<dsp::v1::PRECALC_FULL>(t2, 0.2f);
+
         dsp::v1::init_sin_table<dsp::PRECALC_QUART>(t2);
 
         compare<dsp::PRECALC_QUART>(t2, 0.2f);

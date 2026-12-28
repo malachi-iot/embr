@@ -76,6 +76,10 @@ endif()
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES} ${EXTRA_FILES} ${RESOURCES})
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set_source_files_properties(dsp-test.cpp PROPERTIES COMPILE_OPTIONS "-Werror=sign-compare")
+endif()
+
 estd_compile_options(${PROJECT_NAME})
 
 target_include_directories(${PROJECT_NAME} PUBLIC ${estd_SOURCE_DIR}/estd/port/esp-idf/fake)

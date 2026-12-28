@@ -43,7 +43,7 @@ struct precalc<PRECALC_FULL>
     void static init_sin(estd::span<T, N> table)
     {
         T* data = table.data();
-        for(int i = 0; i < N; i++, ++data)
+        for(estd::size_t i = 0; i < N; i++, ++data)
         {
             const auto v = i * 2 * M_PI / N;
             *data = estd::sin(v);
